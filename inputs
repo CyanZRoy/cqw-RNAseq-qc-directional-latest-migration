@@ -31,8 +31,6 @@
 	"{{ project_name }}.max_intronlen": "{{ max_intronlen }}",
 	"{{ project_name }}.maxins": "{{ maxins }}",
 	"{{ project_name }}.minins": "{{ minins }}",
-	"{{ project_name }}.samtools_docker": "{{ samtools_docker }}",
-	"{{ project_name }}.samtools_cluster": "{{ samtools_cluster }}",
 	"{{ project_name }}.insert_size": "{{ insert_size }}",
 	"{{ project_name }}.gtf": "{{ gtf }}",
 	"{{ project_name }}.stringtie_docker": "{{ stringtie_docker }}",

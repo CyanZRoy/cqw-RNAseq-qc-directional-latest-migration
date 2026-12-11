@@ -131,7 +131,7 @@ Rscript
 | 参数名                    | 参数解释                                                | 默认值                                                       |
 | ------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
 | fastp_docker              | fastp软件版本信息                                       | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/fastp:0.19.6 |
-| fastp_cluster             | fastp软件使用服务器                                     | ecs.c5.4xlarge                                               |
+| fastp_cluster             | fastp软件使用服务器                                     | ecs.c8a.4xlarge                                               |
 | trim_front1               | 修剪read1前面多少个碱基                                 | 0                                                            |
 | trim_tail1                | 修剪read1尾部有多少个碱基                               | 0                                                            |
 | max_len1                  | 修剪read1的尾部使其与max_len1一样长                     | 0                                                            |
@@ -151,12 +151,12 @@ Rscript
 
 
 
-#### [HISAT2](http://daehwankimlab.github.io/hisat2/)
+#### [HISAT2](http://daehwankimlab.github.io/hisat2/) 与 [SAMtools](https://www.htslib.org/)
 
 | 参数名           | 参数解释                                                     | 默认值                                                       |
 | ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| hisat2_docker    | hisat2软件版本信息                                           | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/hisat2:v2.1.0-2 |
-| hisat2_cluster   | hisat2软件使用服务器                                         | ecs.c5.4xlarge                                               |
+| hisat2_docker    | HISAT2 2.1.0 与 SAMtools 1.3.1 合并镜像 | `crpi-xvcezojsbq275htp.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/hisat2-samtools:hisat2-2.1.0_samtools-1.3.1` |
+| hisat2_cluster   | 比对及 BAM 处理使用的实例类型 | ecs.c8a.4xlarge |
 | idx_prefix       | 比对文件类型                                                 | genome_snp_tran                                              |
 | idx              | 比对文件地址                                                 | oss://reference-data/reference/hisat2/grch38_snp_tran/       |
 | pen_cansplice    | 为每对规范的剪接位点（例如GT  / AG）设置惩罚                 | 0                                                            |
@@ -166,16 +166,17 @@ Rscript
 | max_intronlen    | 设置最大内含子长度                                           | 500000                                                       |
 | maxins           | 有效的配对末端比对的最大片段长度                             | 500                                                          |
 | minins           | 有效的配对末端比对的最小片段长度                             | 0                                                            |
+| insert_size      | SAMtools stats 的最大片段长度 | 8000 |
 
+HISAT2 通过标准输出将 SAM 直接交给同一任务中的 `samtools sort`，生成坐标排序 BAM。排序分块暂存在任务的临时目录，任务结束后清理。 HISAT2 保留二级比对记录的序列（`SEQ`）和碱基质量（`QUAL`）。StringTie 使用全量 BAM，两个 Qualimap 任务继续使用种子 42 的约 10% 下采样 BAM。
 
+在运行 Docker 的 ECS 上，从仓库根目录构建合并镜像。
 
-####[Samtools](http://www.htslib.org/)
+```bash
+docker build -t hisat2-samtools:hisat2-2.1.0_samtools-1.3.1 .
+```
 
-| 参数名           | 参数解释               | 默认值                                                       |
-| ---------------- | ---------------------- | ------------------------------------------------------------ |
-| samtools_docker  | samtools软件版本信息   | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/samtools:v1.3.1 |
-| samtools_cluster | samtools软件使用服务器 | ecs.e-c1m4.xlarge                                            |
-| insert_size      | 最大插入读长           | 8000                                                         |
+Dockerfile 锁定了 Biocontainers 的 HISAT2 2.1.0 和 SAMtools 1.3.1 镜像摘要。Choppy 默认使用表中的阿里云私库镜像。批计算节点需要该私库的拉取权限。迁移旧提交配置时，移除 `samtools_docker` 和 `samtools_cluster`，将原 `hisat2_docker` 更新为合并镜像。原 `samtools.out_*` 对应的文件名保持一致，输出路径迁移到 `call-hisat2`，WDL 输出前缀改为 `hisat2.out_*`。
 
 
 
@@ -197,7 +198,7 @@ Rscript
 
 | 参数名                | 参数解释             | 默认值                                                       |
 | --------------------- | -------------------- | ------------------------------------------------------------ |
-| fastqc_cluster_config | fastqc软件使用服务器 | ecs.c5.4xlarge                                               |
+| fastqc_cluster_config | fastqc软件使用服务器 | ecs.c8a.4xlarge                                               |
 | fastqc_docker         | fastqc软件版本信息   | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/fastqc:0.12.1--hdfd78af_0 |
 | fastqc_disk_size      | fastqc文件盘大小     | 150                                                          |
 
@@ -208,10 +209,10 @@ Rscript
 | 参数名                        | 参数解释                     | 默认值                                                       |
 | ----------------------------- | ---------------------------- | ------------------------------------------------------------ |
 | qualimapBAMqc_docker          | qualimapBAMqc软件版本信息    | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/qualimap:2.0.0 |
-| qualimapBAMqc_cluster_config  | qualimapBAMqc软件使用服务器  | ecs.c5.4xlarge                                               |
+| qualimapBAMqc_cluster_config  | qualimapBAMqc软件使用服务器  | ecs.c8a.4xlarge                                               |
 | qualimapBAMqc_disk_size       | qualimapBAMqc软件版本信息    | 500                                                          |
 | qualimapRNAseq_docker         | qualimapRNAseq软件版本信息   | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/qualimap:2.0.0 |
-| qualimapRNAseq_cluster_config | qualimapRNAseq软件使用服务器 | ecs.c5.4xlarge                                               |
+| qualimapRNAseq_cluster_config | qualimapRNAseq软件使用服务器 | ecs.c8a.4xlarge                                               |
 | qualimapRNAseq_disk_size      | qualimapRNAseq软件版本信息   | 500                                                          |
 
 
@@ -221,7 +222,7 @@ Rscript
 | 参数名                     | 参数解释                    | 默认值                                                       |
 | -------------------------- | --------------------------- | ------------------------------------------------------------ |
 | fastqscreen_docker         | fastqscreen软件版本信息     | crpi-xvcezojsbq275htp-vpc.cn-shanghai.personal.cr.aliyuncs.com/nap_hub/fastqscreen:0.12.0 |
-| fastqscreen_cluster_config | fastqscreen软件使用服务器   | ecs.c5.4xlarge                                               |
+| fastqscreen_cluster_config | fastqscreen软件使用服务器   | ecs.c8a.4xlarge                                               |
 | screen_ref_dir             | fastqscreen软件序列地址     | oss://reference-data/fastq_screen_reference/                 |
 | fastq_screen_conf          | fastqscreen软件序列索引地址 | oss://reference-data/fastq_screen_reference/fastq_screen.conf |
 | fastqscreen_disk_size      | fastqscreen文件盘大小       | 200                                                          |

@@ -1,6 +1,5 @@
 import "./tasks/fastp.wdl" as fastp
 import "./tasks/hisat2.wdl" as hisat2
-import "./tasks/samtools.wdl" as samtools
 import "./tasks/stringtie.wdl" as stringtie
 import "./tasks/fastqc.wdl" as fastqc
 import "./tasks/fastqscreen.wdl" as fastqscreen
@@ -33,8 +32,6 @@ workflow {{ project_name }} {
 	String qualimapBAMqc_cluster_config
 	String qualimapRNAseq_docker
 	String qualimapRNAseq_cluster_config
-	String samtools_docker
-	String samtools_cluster
 	String stringtie_docker
 	String stringtie_cluster
 	Int trim_front1 
@@ -133,16 +130,7 @@ workflow {{ project_name }} {
 		min_intronlen = min_intronlen,
 		max_intronlen = max_intronlen,
 		maxins = maxins,
-		minins = minins
-	}
-
-	call samtools.samtools as samtools {
-		input: 
-		sample_id = sample_id, 
-		sam = hisat2.sam,
-		docker = samtools_docker,
-		cluster = samtools_cluster,
-		disk_size = disk_size,
+		minins = minins,
 		insert_size = insert_size
 	}
 
@@ -150,7 +138,7 @@ workflow {{ project_name }} {
 		input: 
 		sample_id = sample_id,
 		gtf = gtf, 
-		bam = samtools.out_bam,
+		bam = hisat2.out_bam,
 		docker = stringtie_docker,
 		cluster = stringtie_cluster,
 		disk_size = disk_size,
@@ -172,7 +160,7 @@ workflow {{ project_name }} {
 			
 	call qualimapBAMqc.qualimapBAMqc as qualimapBAMqc {
 		input:
-		bam = samtools.out_percent,
+		bam = hisat2.out_percent,
 		docker = qualimapBAMqc_docker,
 		cluster_config = qualimapBAMqc_cluster_config,
 		disk_size = qualimapBAMqc_disk_size
@@ -180,7 +168,7 @@ workflow {{ project_name }} {
 
 	call qualimapRNAseq.qualimapRNAseq as qualimapRNAseq {
 		input:
-		bam = samtools.out_percent,
+		bam = hisat2.out_percent,
 		docker = qualimapRNAseq_docker,
 		cluster_config = qualimapRNAseq_cluster_config,
 		disk_size = qualimapRNAseq_disk_size,
